@@ -1,25 +1,52 @@
-## Embed Databricks AI/BI Dashboard for External Users
+# Embed Databricks AI/BI Dashboards for External Users
 
-This example shows how to securely embed a Databricks AI/BI dashboard into an external web application using a service principal and user‑scoped tokens. It follows the Databricks “embedding for external users” flow and uses the `@databricks/aibi-client` library in the frontend.
+Reference implementation for securely embedding a **Databricks AI/BI Dashboard** into an external web application using **Service Principal OAuth** and **user-scoped tokens** with `@databricks/aibi-client`.
 
-### How it works
+> Reference documentation: [Embed dashboards for external users](https://docs.databricks.com/aws/en/dashboards/embedding/external-embed)
 
-1. **User authentication and request**  
-   The user signs in to your application, and the frontend sends an authenticated request to your backend asking for a dashboard access token.
+---
 
-2. **Service principal authentication**  
-   Your server authenticates to Databricks using a service principal (client ID and secret) and requests an OAuth token scoped to `all-apis` from the Databricks OIDC endpoint.
+## How It Works
 
-3. **Token info request**  
-   Using the broad OAuth token, your server calls the `tokeninfo` endpoint for the published dashboard, passing `external_viewer_id` and `external_value` for the current user.
-
-4. **User‑scoped token generation**  
-   Your server uses the response from `tokeninfo` together with the OIDC token endpoint to generate a tightly scoped user token that encodes the viewer’s identity and filtering context.
-
-5. **Dashboard rendering and data filtering**  
-   The frontend instantiates `DatabricksDashboard` from `@databricks/aibi-client`, passing the user‑scoped token so the dashboard renders in the user’s context. Queries can reference `__aibi_external_value` in SQL to enforce per‑user row‑level filters, for example:
+1. **User sign-in** — The external user authenticates with your application (`app.py`), and the frontend requests a dashboard embed config from `/api/dashboard/embed-config`.
+2. **Service principal OAuth** — The Flask backend authenticates with Databricks using a Service Principal (`OAUTH_CLIENT_ID` / `OAUTH_SECRET`) to obtain an `all-apis` OAuth token from `/oidc/v1/token`.
+3. **Scoped token metadata** — The backend calls `/api/2.0/lakeview/dashboards/{dashboard_id}/published/tokeninfo`, passing `external_viewer_id` and `external_value` (the signed-in user's identifier).
+4. **User-scoped token minting** — The backend exchanges the `tokeninfo` payload at `/oidc/v1/token` for a tightly scoped viewer token.
+5. **Row-level filtered rendering** — The frontend initializes `DatabricksDashboard` from `@databricks/aibi-client` with the scoped token. Dashboard queries filter rows dynamically with `__aibi_external_value`:
 
 ```sql
 SELECT *
 FROM sales
 WHERE region = __aibi_external_value
+```
+
+---
+
+## Repository Structure
+
+```text
+dashboard-embed-sso/
+├── Generate Data.ipynb                 # Sample dataset generator for the embedded dashboard
+├── manifest.mf
+└── dashboard-embed-sso/
+    ├── app.py                          # Flask backend: demo login + user-scoped token minting
+    ├── app.yaml                        # Databricks Apps deployment configuration
+    ├── .env.example                    # Required environment variables template
+    ├── requirements.txt                # Python dependencies
+    └── static/                         # Prebuilt frontend using @databricks/aibi-client
+```
+
+---
+
+## Quickstart (Local)
+
+```bash
+cd dashboard-embed-sso/dashboard-embed-sso
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Fill in INSTANCE_URL, WORKSPACE_ID, DASHBOARD_ID, OAUTH_CLIENT_ID, OAUTH_SECRET
+python app.py
+```
+
+> **Security note:** `ALLOWED_USERS` in `app.py` uses placeholder `example.com` demo users for walkthroughs. Replace it with your real identity provider (OIDC/SAML/Okta/Auth0) before deploying to production.
