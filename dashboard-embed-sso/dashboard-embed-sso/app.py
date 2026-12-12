@@ -81,17 +81,17 @@ def _env(key: str, fallback_key: str = None, default: str = '') -> str:
 
 # Passwords stored here for demo; use a proper auth store in production.
 ALLOWED_USERS = {
-    'youssef.mrini@databricks.com': {
-        'id': 'user_youssef',
-        'name': 'Youssef Mrini',
-        'email': 'youssef.mrini@databricks.com',
+    'alice@example.com': {
+        'id': 'user_alice',
+        'name': 'Alice Martin',
+        'email': 'alice@example.com',
         'department': 'Viewer',
         'password': '',
     },
-    'hanane.oudnia@databricks.com': {
-        'id': 'user_hanane',
-        'name': 'Hanane Oudnia',
-        'email': 'hanane.oudnia@databricks.com',
+    'bob@example.com': {
+        'id': 'user_bob',
+        'name': 'Bob Chen',
+        'email': 'bob@example.com',
         'department': 'Viewer',
         'password': '',
     },
